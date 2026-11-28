@@ -1,0 +1,19 @@
+namespace EmployeeApp
+
+public class Employee {
+    public int Id {get; set;}
+    public string name {get; set;}
+    public string Department {get; set;}
+
+    public Employee(int id, string name, string department) {
+        Id = id;
+        Name = name;
+        Department = department;
+    }
+
+    public void Print() {
+        Console.WriteLine(
+            $"ID: {Id}, Name: {Name}, Department: {Department}"
+        );
+    }
+}

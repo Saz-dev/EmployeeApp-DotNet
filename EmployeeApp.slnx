@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/exercises/" />
+  <Folder Name="/exercises/LeetCode/">
+    <Project Path="exercises/LeetCode/EmployeeApp.LeetCode.csproj" />
+  </Folder>
+  <Folder Name="/exercises/Week1/" />
+  <Folder Name="/exercises/Week1/Day2/">
+    <Project Path="exercises/Week1/Day2/EmployeeApp.OrderManagement/EmployeeApp.OrderManagement.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/EmployeeApp.Api/EmployeeApp.Api.csproj" />
+    <Project Path="src/EmployeeApp.Application/EmployeeApp.Application.csproj" />
+    <Project Path="src/EmployeeApp.Console/EmployeeApp.Console.csproj" />
+    <Project Path="src/EmployeeApp.Domain/EmployeeApp.Domain.csproj" />
+    <Project Path="src/EmployeeApp.Infrastructure/EmployeeApp.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EmployeeApp.IntegrationTests/EmployeeApp.IntegrationTests.csproj" />
+    <Project Path="tests/EmployeeApp.UnitTests/EmployeeApp.UnitTests.csproj" />
+  </Folder>
+</Solution>

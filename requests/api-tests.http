@@ -1,0 +1,170 @@
+### EmployeeApp API - success AND failure requests (VS Code REST Client / JetBrains HTTP Client / Visual Studio)
+### Start the API first:  scripts/dev-secrets.sh && dotnet run --project src/EmployeeApp.Api --launch-profile http
+### Passwords below are the local demo values set by scripts/dev-secrets.sh; change them there, not in the app.
+
+@host = http://localhost:5295
+@adminPassword = Admin#Demo1
+@viewerPassword = Viewer#Demo1
+
+### ---------- Health & DI lifetimes (anonymous) ----------
+GET {{host}}/health
+
+###
+GET {{host}}/api/diagnostics/lifetimes
+
+### ---------- Authentication ----------
+# @name loginAdmin
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "admin", "password": "{{adminPassword}}" }
+
+###
+@adminToken = {{loginAdmin.response.body.$.accessToken}}
+
+# @name loginViewer
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "viewer", "password": "{{viewerPassword}}" }
+
+###
+@viewerToken = {{loginViewer.response.body.$.accessToken}}
+
+### FAIL 401 - wrong password
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "admin", "password": "wrong" }
+
+### ---------- Security scenarios (Gate 2) ----------
+### 1) Authorized request succeeds -> 200
+GET {{host}}/api/employees
+Authorization: Bearer {{viewerToken}}
+
+### 2) Unauthenticated request rejected -> 401
+GET {{host}}/api/employees
+
+### 3) Authenticated but forbidden -> 403 (viewer cannot delete)
+DELETE {{host}}/api/employees/1
+Authorization: Bearer {{viewerToken}}
+
+### ---------- Employees: read ----------
+### 200 filtered + sorted + paged
+GET {{host}}/api/employees?departmentId=1&sortBy=Salary&descending=true&page=1&pageSize=5
+Authorization: Bearer {{viewerToken}}
+
+###
+GET {{host}}/api/employees?search=priya
+Authorization: Bearer {{viewerToken}}
+
+### 200 by id
+GET {{host}}/api/employees/1
+Authorization: Bearer {{viewerToken}}
+
+### FAIL 404 unknown id
+GET {{host}}/api/employees/9999
+Authorization: Bearer {{viewerToken}}
+
+### FAIL 400 invalid paging
+GET {{host}}/api/employees?pageSize=1000
+Authorization: Bearer {{viewerToken}}
+
+### ---------- Employees: write (Admin) ----------
+### 201 Created (+ Location header)
+# @name createEmployee
+POST {{host}}/api/employees
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "fullName": "Asha Rao",
+  "email": "asha.rao@example.com",
+  "jobTitle": "Software Engineer",
+  "salary": 70000,
+  "hireDate": "2025-03-01",
+  "departmentId": 1,
+  "phoneNumber": "+91-98765-43210"
+}
+
+###
+@newId = {{createEmployee.response.body.$.id}}
+
+### 200 PUT = full replacement
+PUT {{host}}/api/employees/{{newId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "fullName": "Asha Rao",
+  "email": "asha.rao@example.com",
+  "jobTitle": "Senior Software Engineer",
+  "salary": 82000,
+  "hireDate": "2025-03-01",
+  "departmentId": 1,
+  "phoneNumber": null
+}
+
+### 204 No Content
+DELETE {{host}}/api/employees/{{newId}}
+Authorization: Bearer {{adminToken}}
+
+### FAIL 400 validation (all field errors returned together)
+POST {{host}}/api/employees
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "fullName": "", "email": "nope", "jobTitle": "", "salary": -1, "hireDate": "2999-01-01", "departmentId": 1 }
+
+### FAIL 400 unknown department
+POST {{host}}/api/employees
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "fullName": "X", "email": "x@example.com", "jobTitle": "Y", "salary": 1, "hireDate": "2024-01-01", "departmentId": 999 }
+
+### FAIL 409 duplicate email
+POST {{host}}/api/employees
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "fullName": "Dup", "email": "arun@example.com", "jobTitle": "Y", "salary": 1, "hireDate": "2024-01-01", "departmentId": 1 }
+
+### FAIL 400 malformed JSON
+POST {{host}}/api/employees
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ not json
+
+### FAIL 404 update missing employee
+PUT {{host}}/api/employees/9999
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "fullName": "X", "email": "x@example.com", "jobTitle": "Y", "salary": 1, "hireDate": "2024-01-01", "departmentId": 1 }
+
+### ---------- Departments ----------
+GET {{host}}/api/departments
+Authorization: Bearer {{viewerToken}}
+
+###
+GET {{host}}/api/departments/1
+Authorization: Bearer {{viewerToken}}
+
+### 201
+POST {{host}}/api/departments
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "name": "Legal", "location": "Pune" }
+
+### FAIL 409 duplicate department
+POST {{host}}/api/departments
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "name": "Engineering" }
+
+### ---------- OpenAPI ----------
+GET {{host}}/openapi/v1.json
